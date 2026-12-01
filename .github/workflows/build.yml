@@ -1,0 +1,94 @@
+name: Build Connect APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install build tools (aapt2, dalvik-exchange, apksigner, zipalign)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-build-tools dalvik-exchange
+
+      - name: Download android.jar (API 34)
+        run: |
+          mkdir -p /tmp/platform
+          curl -sL "https://raw.githubusercontent.com/Reginer/aosp-android-jar/main/android-34/android.jar" \
+            -o /tmp/platform/android.jar
+
+      - name: Decode keystore from secret
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
+
+      - name: Build APK (aapt2 + javac + dalvik-exchange, no Gradle)
+        env:
+          ANDROID_JAR: /tmp/platform/android.jar
+          SRC: app/src/main
+          OUT: build
+        run: |
+          set -e
+          rm -rf "$OUT" && mkdir -p "$OUT"/obj "$OUT"/compiled_res "$OUT"/linked
+
+          echo "=== 1: compile resources ==="
+          aapt2 compile --dir "$SRC/res" -o "$OUT/compiled_res/"
+          aapt2 link -I "$ANDROID_JAR" --manifest "$SRC/AndroidManifest.xml" \
+              -o "$OUT/linked/base.apk" --java "$OUT/" --auto-add-overlay \
+              "$OUT"/compiled_res/*.flat
+
+          echo "=== 2: compile Java ==="
+          javac -source 8 -target 8 -cp "$ANDROID_JAR" -d "$OUT/obj" \
+              "$OUT/com/connect/app/R.java" \
+              $(find "$SRC/java" -name "*.java")
+
+          echo "=== 3: dex ==="
+          dalvik-exchange --dex --min-sdk-version=26 \
+              --output="$OUT/classes.dex" "$OUT/obj/"
+
+          echo "=== 4: assemble ==="
+          cp "$OUT/linked/base.apk" "$OUT/unsigned.apk"
+          cd "$OUT"
+          zip -j unsigned.apk classes.dex
+          mkdir -p lib/arm64-v8a lib/armeabi-v7a
+          cp "../$SRC/jniLibs/arm64-v8a/"*.so lib/arm64-v8a/
+          cp "../$SRC/jniLibs/armeabi-v7a/"*.so lib/armeabi-v7a/
+          zip unsigned.apk lib/arm64-v8a/*.so lib/armeabi-v7a/*.so
+          cd ..
+
+      - name: Zipalign and sign
+        run: |
+          set -e
+          zipalign -f -p 4 build/unsigned.apk build/aligned.apk
+          apksigner sign \
+              --ks /tmp/release.keystore \
+              --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+              --ks-pass "pass:${{ secrets.KEYSTORE_PASSWORD }}" \
+              --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
+              --out build/Connect.apk build/aligned.apk
+          apksigner verify build/Connect.apk
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f /tmp/release.keystore
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Connect-apk
+          path: build/Connect.apk
+          retention-days: 90
