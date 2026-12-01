@@ -1,0 +1,8 @@
+*.class
+*.dex
+/build/
+/verify_build/
+local.properties
+.gradle/
+.idea/
+*.iml

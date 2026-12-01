@@ -1,0 +1,108 @@
+package com.connect.app;
+import android.app.*; import android.content.*; import android.os.*; import android.util.*;
+import java.io.*; import java.security.*;
+public class SshdService extends Service {
+    private static final String TAG="Connect.Sshd";
+    public static final String ACTION_STOP="com.connect.app.SSHD_STOP";
+    public static final String PREF_SSHD_RUN="sshd_run";
+    private java.lang.Process sshdProcess; private boolean userStopped=false;
+    @Override public int onStartCommand(Intent intent,int f,int id){
+        if(ACTION_STOP.equals(intent!=null?intent.getAction():null)){
+            userStopped=true; getSharedPreferences(FrpService.PREFS_NAME,MODE_PRIVATE).edit().putBoolean(PREF_SSHD_RUN,false).apply();
+            kill(); stopSelf(); return START_NOT_STICKY;
+        }
+        userStopped=false; getSharedPreferences(FrpService.PREFS_NAME,MODE_PRIVATE).edit().putBoolean(PREF_SSHD_RUN,true).apply();
+        startForeground(2,notif("SSH starting..."));
+        if(sshdProcess!=null){try{sshdProcess.exitValue();}catch(IllegalThreadStateException e){Log.d(TAG,"sshd alive, skip");return START_STICKY;}}
+        new Thread(new Runnable(){public void run(){launch();}},"sshd-launcher").start();
+        return START_STICKY;
+    }
+    private void launch(){
+        kill();
+        SshdConfig cfg=readConfig(); if(!cfg.enabled){stopSelf();return;}
+        try{
+            File so=new File(getApplicationInfo().nativeLibraryDir+"/libsshd.so");
+            if(!so.exists()) so=extract("libsshd.so");
+            if(so==null){Log.e(TAG,"no libsshd.so");return;}
+            so.setExecutable(true,false);
+            File key=new File(getFilesDir(),"ssh_host_key");
+            if(!key.exists()) genKey(key);
+            ProcessBuilder pb=new ProcessBuilder(so.getAbsolutePath(),
+                "--port",String.valueOf(cfg.port),"--shell",cfg.shell,
+                "--keyfile",key.getAbsolutePath(),"--sftp",cfg.username+":"+cfg.password);
+            pb.redirectErrorStream(true); pb.directory(getFilesDir());
+            sshdProcess=pb.start();
+            Log.i(TAG,"sshd-lite started: port="+cfg.port+" user="+cfg.username);
+            updateNotif("SSH :"+cfg.port+" ["+cfg.username+"] ✓");
+            drain(sshdProcess);
+        }catch(IOException e){Log.e(TAG,"launch: "+e);}
+    }
+    private File extract(String n){
+        try{
+            String abi=Build.SUPPORTED_ABIS[0];
+            java.util.zip.ZipFile z=new java.util.zip.ZipFile(getApplicationInfo().sourceDir);
+            java.util.zip.ZipEntry e=z.getEntry("lib/"+abi+"/"+n);
+            if(e==null)e=z.getEntry("lib/armeabi-v7a/"+n);
+            if(e==null){z.close();return null;}
+            File o=new File(getFilesDir(),n);
+            InputStream is=z.getInputStream(e); FileOutputStream fo=new FileOutputStream(o);
+            byte[]b=new byte[8192];int r;while((r=is.read(b))!=-1)fo.write(b,0,r);
+            fo.close();is.close();z.close();o.setExecutable(true,false);return o;
+        }catch(Exception e){Log.e(TAG,"extract: "+e);return null;}
+    }
+    private void genKey(File f){
+        try{
+            KeyPairGenerator kpg=KeyPairGenerator.getInstance("RSA");kpg.initialize(2048);
+            KeyPair kp=kpg.generateKeyPair();byte[]pkcs8=kp.getPrivate().getEncoded();
+            // Strip PKCS#8 wrapper to get PKCS#1
+            int pos=1+lenB(pkcs8,1)+1+(pkcs8[1+lenB(pkcs8,1)]&0xFF)+1+lenS(pkcs8,1+lenB(pkcs8,1)+1+(pkcs8[1+lenB(pkcs8,1)]&0xFF));
+            pos++; int kl=lenS(pkcs8,pos); pos+=lenB(pkcs8,pos);
+            byte[]pkcs1=new byte[kl]; System.arraycopy(pkcs8,pos,pkcs1,0,kl);
+            java.io.FileWriter fw=new java.io.FileWriter(f);
+            fw.write("-----BEGIN RSA PRIVATE KEY-----\n");
+            String b64=android.util.Base64.encodeToString(pkcs1,android.util.Base64.NO_WRAP);
+            for(int i=0;i<b64.length();i+=64)fw.write(b64.substring(i,Math.min(i+64,b64.length()))+"\n");
+            fw.write("-----END RSA PRIVATE KEY-----\n"); fw.close();
+            Log.i(TAG,"RSA key generated");
+        }catch(Exception e){Log.e(TAG,"genKey: "+e);}
+    }
+    private int lenS(byte[]d,int p){int b=d[p]&0xFF;if(b<0x80)return b;int n=b&0x7F,l=0;for(int i=0;i<n;i++)l=(l<<8)|(d[p+1+i]&0xFF);return l;}
+    private int lenB(byte[]d,int p){int b=d[p]&0xFF;if(b<0x80)return 1;return 1+(b&0x7F);}
+    private void drain(final java.lang.Process p){Thread t=new Thread(new Runnable(){public void run(){
+        try{BufferedReader br=new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String l;while((l=br.readLine())!=null)Log.d(TAG,"[sshd] "+l);}catch(IOException ignored){}}
+    },"sshd-drain");t.setDaemon(true);t.start();}
+    private void kill(){
+        if(sshdProcess==null)return;
+        try{sshdProcess.destroy();final java.lang.Process p=sshdProcess;
+            new Thread(new Runnable(){public void run(){try{Thread.sleep(500);}catch(Exception ignored){}p.destroyForcibly();}}).start();}
+        catch(Exception e){Log.e(TAG,"kill: "+e);}
+        sshdProcess=null;
+    }
+    @Override public void onDestroy(){super.onDestroy();kill();
+        if(getSharedPreferences(FrpService.PREFS_NAME,MODE_PRIVATE).getBoolean(PREF_SSHD_RUN,false)&&!userStopped){
+            Intent i=new Intent("com.connect.app.RESTART_SSHD");i.setPackage(getPackageName());sendBroadcast(i);
+        }
+    }
+    private Notification notif(String t){
+        PendingIntent pi=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        if(Build.VERSION.SDK_INT>=26)return new Notification.Builder(this,FrpService.CHANNEL_ID).setContentTitle("Connect SSH").setContentText(t).setSmallIcon(android.R.drawable.ic_menu_share).setOngoing(true).setContentIntent(pi).build();
+        return new Notification.Builder(this).setContentTitle("Connect SSH").setContentText(t).setSmallIcon(android.R.drawable.ic_menu_share).setPriority(Notification.PRIORITY_MIN).setOngoing(true).setContentIntent(pi).build();
+    }
+    private void updateNotif(String t){NotificationManager nm=getSystemService(NotificationManager.class);if(nm!=null)nm.notify(2,notif(t));}
+    public static class SshdConfig{public int port=8022;public String username="connect",password="Myconnect",shell="/system/bin/sh";public boolean enabled=true;}
+    public static SshdConfig readConfig(){
+        SshdConfig c=new SshdConfig();File f=new File(ConfigReader.getConfigDir(),"sshd.conf");
+        if(!f.exists())return c;
+        try{BufferedReader br=new BufferedReader(new FileReader(f));String l;
+            while((l=br.readLine())!=null){l=l.trim();if(l.isEmpty()||l.startsWith("#"))continue;
+                String[]p=l.split("=",2);if(p.length!=2)continue;String k=p[0].trim().toLowerCase(),v=p[1].trim();
+                if("port".equals(k))c.port=Integer.parseInt(v);else if("username".equals(k))c.username=v;
+                else if("password".equals(k))c.password=v;else if("shell".equals(k))c.shell=v;
+                else if("enabled".equals(k))c.enabled=v.equals("true")||v.equals("1");}
+            br.close();}catch(Exception e){Log.e(TAG,"readConfig: "+e);}
+        return c;
+    }
+    public static boolean isRunning(Context ctx){return ctx.getSharedPreferences(FrpService.PREFS_NAME,Context.MODE_PRIVATE).getBoolean(PREF_SSHD_RUN,false);}
+    public IBinder onBind(Intent i){return null;}
+}

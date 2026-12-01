@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#121212">
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Connect" android:textSize="26sp" android:textStyle="bold"
+        android:textColor="#FFFFFF" android:layout_marginBottom="2dp"/>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="FRP + SSH + SOCKS5"
+        android:textSize="12sp" android:textColor="#888888" android:layout_marginBottom="14dp"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="6dp">
+
+        <Button android:id="@+id/btn_init"
+            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginEnd="4dp" android:text="⚡ INIT"
+            android:textColor="#FFFFFF" android:textSize="11sp" android:backgroundTint="#E65100"/>
+
+        <Button android:id="@+id/btn_adb"
+            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginStart="4dp" android:text="🔌 ADB"
+            android:textColor="#FFFFFF" android:textSize="11sp" android:backgroundTint="#1565C0"/>
+
+    </LinearLayout>
+
+    <TextView android:id="@+id/tv_init_status"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="○ Не инициализировано" android:textSize="11sp"
+        android:textColor="#FF8C00" android:layout_marginBottom="12dp"
+        android:paddingStart="4dp"/>
+
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="#2A2A2A" android:layout_marginBottom="10dp"/>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="FRP TUNNEL" android:textSize="10sp" android:textColor="#666666"
+        android:letterSpacing="0.15" android:layout_marginBottom="4dp"/>
+
+    <TextView android:id="@+id/tv_status" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="○ FRP Stopped"
+        android:textSize="15sp" android:textStyle="bold"
+        android:textColor="#CF6679" android:layout_marginBottom="8dp"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="12dp">
+        <Button android:id="@+id/btn_start"
+            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginEnd="6dp" android:text="START FRP"
+            android:textColor="#FFFFFF" android:textSize="12sp" android:backgroundTint="#1DB954"/>
+        <Button android:id="@+id/btn_stop"
+            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:text="STOP FRP"
+            android:textColor="#FFFFFF" android:textSize="12sp"
+            android:backgroundTint="#CF6679" android:enabled="false"/>
+    </LinearLayout>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="SSH SERVER" android:textSize="10sp" android:textColor="#666666"
+        android:letterSpacing="0.15" android:layout_marginBottom="4dp"/>
+
+    <TextView android:id="@+id/tv_ssh_status" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="○ SSH Stopped"
+        android:textSize="15sp" android:textStyle="bold"
+        android:textColor="#CF6679" android:layout_marginBottom="8dp"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="12dp">
+        <Button android:id="@+id/btn_ssh_start"
+            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginEnd="6dp" android:text="START SSH"
+            android:textColor="#FFFFFF" android:textSize="12sp" android:backgroundTint="#1565C0"/>
+        <Button android:id="@+id/btn_ssh_stop"
+            android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:text="STOP SSH"
+            android:textColor="#FFFFFF" android:textSize="12sp"
+            android:backgroundTint="#CF6679" android:enabled="false"/>
+    </LinearLayout>
+
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="#2A2A2A" android:layout_marginBottom="8dp"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="4dp">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="LOG"
+            android:textSize="10sp" android:textColor="#666666"
+            android:letterSpacing="0.15" android:gravity="center_vertical"/>
+        <Button android:id="@+id/btn_save_log"
+            android:layout_width="wrap_content" android:layout_height="32dp"
+            android:text="💾 Лог" android:textColor="#FFFFFF" android:textSize="10sp"
+            android:backgroundTint="#333333" android:paddingStart="10dp" android:paddingEnd="10dp"/>
+        <Button android:id="@+id/btn_clear_log"
+            android:layout_width="wrap_content" android:layout_height="32dp"
+            android:layout_marginStart="4dp" android:text="✕"
+            android:textColor="#888888" android:textSize="12sp"
+            android:backgroundTint="#222222" android:paddingStart="8dp" android:paddingEnd="8dp"/>
+    </LinearLayout>
+
+    <ScrollView android:id="@+id/sv_log"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:background="#1A1A1A" android:padding="8dp">
+        <TextView android:id="@+id/tv_log"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="11sp" android:textColor="#CCCCCC"
+            android:fontFamily="monospace" android:lineSpacingMultiplier="1.3"/>
+    </ScrollView>
+
+</LinearLayout>
