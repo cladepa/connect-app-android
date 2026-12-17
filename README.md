@@ -63,7 +63,7 @@ app/src/main/
 │   ├── FrpService.java            — frpc/frps + SOCKS5 + watchdog + PhoneStateListener + Backoff
 │   ├── SshdService.java           — sshd-lite + RSA-ключ (PKCS#8→PKCS#1) + свой watchdog
 │   ├── Socks5Server.java          — SOCKS5 (RFC 1928/1929), CONNECT + опциональный remote DNS
-│   ├── DnsResolver.java           — UDP A-запрос к выбранному DNS, вместо DNS оператора
+│   ├── DnsResolver.java           — UDP DNS → system Android → DoH Cloudflare/Google fallback
 │   ├── ConfigReader.java          — автосоздание и разбор конфигов (socks5/sshd/frpc)
 │   ├── HomeSetup.java             — HOME для SSH, симлинки Documents/linked, bin/ +x, startup/
 │   ├── BusyboxSetup.java          — libbusybox + bb/myip/sysinfo в bin/

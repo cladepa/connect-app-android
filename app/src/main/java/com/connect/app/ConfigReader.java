@@ -18,7 +18,7 @@ public class ConfigReader {
                 "# SOCKS5-прокси. Слушает на всех интерфейсах, поэтому без пароля\n" +
                 "# через frp-туннель им сможет пользоваться кто угодно.\n" +
                 "port=1080\nenabled=true\nusername=connect\npassword=" + randomPassword(12) +
-                "\n# Резолвер для доменных SOCKS5-запросов (remote DNS в клиенте). system - через сеть телефона.\ndns=1.1.1.1\n");
+                "\n# Первый DNS для remote-DNS SOCKS5-запросов. Далее автоматически: 1.1.1.1, 8.8.8.8, system, DoH Cloudflare/Google.\ndns=1.1.1.1\n");
             File sshd = new File(dir, "sshd.conf");
             if (!sshd.exists()) writeFile(sshd,
                 "# SSH/SFTP-сервер. Пароль создан случайно при первом запуске, можно заменить.\n" +
@@ -117,8 +117,7 @@ public class ConfigReader {
         public String username = "";
         public String password = "";
         public boolean enabled = true;
-        // DNS-сервер для резолвинга доменных SOCKS5-запросов (клиент в режиме "remote DNS").
-        // "" или "system" - резолвить как обычно, через текущую сеть телефона.
+        // Первый DNS для доменных SOCKS5-запросов. DnsResolver затем перебирает public DNS, system и DoH.
         public String dns = "1.1.1.1";
     }
 }
