@@ -18,8 +18,8 @@
 
 Готовые APK — в [GitHub Releases](https://github.com/merankanika/connect-android-app/releases):
 CI режет тег из строки `Connect vN` в `MainActivity.boot()`, файл всегда называется
-`Connect.apk`. Версия в дереве (`releases/Connect-v22.apk`) — старый снапшот, неориентируйтесь
-на него: актуальная версия — **v39** (собрана CI, подписана тем же ключом, что v22/v34 — ставится
+`Connect.apk`. Версия в дереве (`releases/Connect-v22.apk`) — старый снапшот, не ориентируйтесь
+на него: актуальная версия — **v41** (собрана CI, подписана тем же ключом, что предыдущие релизы — ставится
 поверх без удаления: `adb install -r`). Подробности — [docs/SIGNING.md](docs/SIGNING.md).
 
 ```
@@ -31,6 +31,14 @@ CI режет тег из строки `Connect vN` в `MainActivity.boot()`, ф
 6. (опционально, когда есть компьютер) один раз:
      adb shell sh /sdcard/Documents/Connect/init_connect.sh
 ```
+
+## Проверенные SOCKS5-клиенты
+
+Тесты на текущей версии Connect v41:
+
+- **Android:** [Throne для Android](https://throneproj.github.io/android/) — SOCKS5-прокси работает, сайты открываются. Для корректного DNS используйте VPN mode и DNS-настройку активного routing profile; профильный Remote DNS направляется через прокси. Встроенный тест клиента может подтвердить доступность прокси, но сам по себе не проверяет, что DNS-запросы приложений идут через него. См. [документацию Throne по DNS](https://throneproj.github.io/guides/dns/).
+- **Windows:** проблем пока не обнаружено.
+- **Linux:** ещё не тестировался; тестирование запланировано.
 
 Бинарники в `files/bin/` запускаются через скрипты-раннеры: `syncthing` подставляет
 `--config`/`--data` из `connect-env.sh`, а настоящий бинарник лежит как `syncthing-bin`. Это не
