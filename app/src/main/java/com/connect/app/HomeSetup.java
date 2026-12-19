@@ -99,6 +99,11 @@ public class HomeSetup {
 
     /** Install the pinned Android-native curl from the APK without replacing a user-managed curl. */
     public static void ensureCurlInstalled(Context ctx) {
+        if (android.os.Build.SUPPORTED_ABIS.length == 0 ||
+            !android.os.Build.SUPPORTED_ABIS[0].startsWith("arm64")) {
+            Log.i(TAG, "bundled curl skipped: this APK asset is arm64-v8a only");
+            return;
+        }
         final String version = "8.18.0-android1";
         File bin = new File(ctx.getFilesDir(), "bin");
         if (!bin.exists() && !bin.mkdirs()) return;
