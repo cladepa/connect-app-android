@@ -45,7 +45,7 @@ public class HomeSetup {
 
     /** Файлы в bin/, которые генерирует само приложение — их нечем перекрывать со склада. */
     private static final java.util.Set<String> APP_MANAGED = new java.util.HashSet<String>(
-        java.util.Arrays.asList("bb", "busybox", "myip", "sysinfo", "profile.sh", "libbusybox.so"));
+        java.util.Arrays.asList("bb", "busybox", "myip", "sysinfo", "profile.sh", "libbusybox.so", "curl"));
 
     /**
      * Разворачивает склад в files/bin и files/startup. Перезаписывает только то, что реально
@@ -94,6 +94,45 @@ public class HomeSetup {
         } finally {
             try { if (in != null) in.close(); } catch (Exception ignored) {}
             try { if (out != null) out.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    /** Install the pinned Android-native curl from the APK without replacing a user-managed curl. */
+    public static void ensureCurlInstalled(Context ctx) {
+        final String version = "8.18.0-android1";
+        File bin = new File(ctx.getFilesDir(), "bin");
+        if (!bin.exists() && !bin.mkdirs()) return;
+        File target = new File(bin, "curl");
+        File marker = new File(bin, ".curl-version");
+        if (target.isFile() && target.length() > 0) {
+            if (!marker.isFile()) return; // preserve a manually installed curl
+            try {
+                BufferedReader br = new BufferedReader(new FileReader(marker));
+                String installed = br.readLine(); br.close();
+                if (version.equals(installed)) return;
+            } catch (Exception ignored) {}
+        }
+        File temp = new File(bin, "curl.new");
+        java.util.zip.ZipFile apk = null; InputStream in = null; FileOutputStream out = null;
+        try {
+            apk = new java.util.zip.ZipFile(ctx.getApplicationInfo().sourceDir);
+            java.util.zip.ZipEntry entry = apk.getEntry("assets/bin/curl");
+            if (entry == null) throw new IOException("APK has no assets/bin/curl");
+            in = apk.getInputStream(entry); out = new FileOutputStream(temp);
+            byte[] buffer = new byte[32768]; int n;
+            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            out.getFD().sync(); out.close(); out = null; in.close(); in = null; apk.close(); apk = null;
+            if (temp.length() == 0) throw new IOException("extracted curl is empty");
+            temp.setExecutable(true, false);
+            if (target.exists() && !target.delete()) throw new IOException("cannot replace old curl");
+            if (!temp.renameTo(target)) throw new IOException("cannot install curl");
+            FileWriter fw = new FileWriter(marker, false); fw.write(version + "\n"); fw.close();
+            Log.i(TAG, "installed Android-native curl " + version + " (" + target.length() + " bytes)");
+        } catch (Exception e) { Log.e(TAG, "ensureCurlInstalled: " + e); temp.delete(); }
+        finally {
+            try { if (out != null) out.close(); } catch (Exception ignored) {}
+            try { if (in != null) in.close(); } catch (Exception ignored) {}
+            try { if (apk != null) apk.close(); } catch (Exception ignored) {}
         }
     }
 
