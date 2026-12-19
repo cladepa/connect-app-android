@@ -45,7 +45,7 @@ public class HomeSetup {
 
     /** Файлы в bin/, которые генерирует само приложение — их нечем перекрывать со склада. */
     private static final java.util.Set<String> APP_MANAGED = new java.util.HashSet<String>(
-        java.util.Arrays.asList("bb", "busybox", "myip", "sysinfo", "profile.sh", "libbusybox.so", "curl"));
+        java.util.Arrays.asList("bb", "busybox", "myip", "sysinfo", "profile.sh", "libbusybox.so"));
 
     /**
      * Разворачивает склад в files/bin и files/startup. Перезаписывает только то, что реально
@@ -102,8 +102,8 @@ public class HomeSetup {
         final String version = "8.18.0-android1";
         File bin = new File(ctx.getFilesDir(), "bin");
         if (!bin.exists() && !bin.mkdirs()) return;
-        File target = new File(bin, "curl");
-        File marker = new File(bin, ".curl-version");
+        File target = new File(bin, "curl-android");
+        File marker = new File(bin, ".curl-android-version");
         if (target.isFile() && target.length() > 0) {
             if (!marker.isFile()) return; // preserve a manually installed curl
             try {
